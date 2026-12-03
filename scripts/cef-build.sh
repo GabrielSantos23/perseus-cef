@@ -11,7 +11,8 @@
 #   prepare                 install what is missing, free disk space (every job)
 #   fetch                   check out CEF and Chromium, patch (CEF's and
 #                           patches/), configure (first job)
-#   restore                 unpack the tree that the previous job packed (next jobs)
+#   restore                 unpack the tree that the previous job packed and add
+#                           any patch of patches/ not in it yet (next jobs)
 #   build                   run ninja until the job's time is nearly up
 #   check-codecs            check that FFmpeg's H.264 and AAC decoders were compiled
 #   distrib                 make cef_binary_<version>_<platform>_minimal.tar.bz2
@@ -394,6 +395,9 @@ restore() {
   cat "$errors" >&2
   if (( rc != 0 )); then platform_restore_failed "$errors" || fail "tar failed (exit $rc)."; fi
   [[ -d "$OUT" ]] || fail "The unpacked tree has no $OUT."
+  # Patches added to patches/ since the tree was packed, as when a run carries
+  # on from another run's tree: ninja then rebuilds only what they change.
+  apply_patches
   platform_after_checkout
   echo "Disk: $(disk)"
 }
