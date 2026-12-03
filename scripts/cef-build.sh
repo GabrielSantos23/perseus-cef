@@ -9,7 +9,8 @@
 #
 #   print-config            print what is built: version, branch, commit, GN args
 #   prepare                 install what is missing, free disk space (every job)
-#   fetch                   check out CEF and Chromium, patch, configure (first job)
+#   fetch                   check out CEF and Chromium, patch (CEF's and
+#                           patches/), configure (first job)
 #   restore                 unpack the tree that the previous job packed (next jobs)
 #   build                   run ninja until the job's time is nearly up
 #   check-codecs            check that FFmpeg's H.264 and AAC decoders were compiled
@@ -209,6 +210,7 @@ fetch() {
   actual="$("$PY" "$SRC/cef/tools/cef_version.py" current | tr -d '\r')"
   [[ "$actual" == "$CEF_VERSION" ]] || fail "The checkout is CEF $actual, not $CEF_VERSION."
 
+  apply_patches
   platform_after_checkout
 
   # What automate-git.py does before it builds: translate CEF's API files,
@@ -223,6 +225,31 @@ fetch() {
 
   prune
   echo "Disk: $(disk)"
+}
+
+# Perseus's own changes to Chromium and CEF, from patches/: chromium-*.patch
+# goes into chromium/src and cef-*.patch into the CEF inside it, each made
+# with git diff in that tree. They are not committed, so the version that
+# cef_version.py computes from git stays the same. One already in is left
+# alone; one that does not apply stops the build here, before hours go into it.
+apply_patches() {
+  local patch name tree
+  for patch in "$ROOT"/patches/*.patch; do
+    [[ -e "$patch" ]] || continue
+    name="$(basename "$patch")"
+    case "$name" in
+      chromium-*.patch) tree="$SRC" ;;
+      cef-*.patch) tree="$SRC/cef" ;;
+      *) fail "patches/$name has to be named chromium-*.patch or cef-*.patch, for the tree it changes." ;;
+    esac
+    if git -C "$tree" apply --reverse --check "$patch" 2> /dev/null; then
+      echo "patch $name: already in"
+      continue
+    fi
+    git -C "$tree" apply --check "$patch" || fail "patches/$name does not apply to $tree."
+    git -C "$tree" apply "$patch"
+    echo "patch $name: applied"
+  done
 }
 
 # Moves PRUNE_DIRS out of the tree unless gn read files from them, then lets
