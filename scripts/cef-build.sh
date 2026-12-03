@@ -32,7 +32,8 @@
 #   GN_DEFINES_EXTRA       GN args added after the others, which they override
 #   CEF_PGO                "false" to build without Chromium's PGO profiles
 #   JOB_START              when the job started (seconds since the epoch), for build
-#   BUILD_UNTIL_MINUTE     how many minutes after JOB_START the build stops (300)
+#   BUILD_UNTIL_MINUTE     how many minutes after JOB_START the build stops (255: packing
+#                          the tree has taken over an hour of the six)
 #   SOURCE_RUN_ID          publish and drop-artifacts: the run whose artifacts they
 #                          handle (this run when empty)
 #
@@ -285,7 +286,7 @@ prune() {
 build() {
   export DEPOT_TOOLS_UPDATE=0
   local stop budget stopped="${RUNNER_TEMP:-/tmp}/ninja-stopped" ninja_pid watchdog rc=0
-  stop=$(( ${JOB_START:?JOB_START is required} + ${BUILD_UNTIL_MINUTE:-300} * 60 ))
+  stop=$(( ${JOB_START:?JOB_START is required} + ${BUILD_UNTIL_MINUTE:-255} * 60 ))
   budget=$(( stop - $(date +%s) ))
   rm -f "$stopped"
   if (( budget < 600 )); then
