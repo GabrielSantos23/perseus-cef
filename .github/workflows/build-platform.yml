@@ -41,9 +41,9 @@ env:
   CEF_VERSION: ${{ inputs.cef_version }}
   GN_DEFINES_EXTRA: ${{ inputs.gn_defines }}
   CEF_PGO: ${{ inputs.pgo }}
-  # A job may run for 360 minutes. The build stops 300 minutes after the job
-  # started, which leaves time to pack and upload the tree.
-  BUILD_UNTIL_MINUTE: "300"
+  # A job may run for 360 minutes. The build stops 255 minutes after the job
+  # started: packing the tree has taken over an hour, and uploading it more.
+  BUILD_UNTIL_MINUTE: "255"
   # The number of the last build job below. It fails when the build is still
   # not done; add jobs if that happens.
   LAST_PART: "16"
